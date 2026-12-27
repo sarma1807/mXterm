@@ -2,6 +2,8 @@
 
 A small, native terminal and SSH client for Linux. Version 1.0.0.
 
+<p><img src="docs/images/about.png" alt="The About window" width="300"></p>
+
 This is the short version. The [complete user guide](mXterm-app-details.md) has pictures, all details
 and help with problems.
 
