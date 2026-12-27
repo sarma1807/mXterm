@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Stands in for Incus in the UI tests, which must not touch real containers.
+# Each test has its own copy, which remembers its containers in a file next to it.
+list=$(dirname "$(readlink -f "$0")")/containers
+[[ -e $list ]] || printf '%s\n' 'web-1,RUNNING' 'db,STOPPED' 'no-bash,RUNNING' >"$list"
+# As if it were not installed; there may be a real one on this computer.
+[[ ! -e $list.missing ]] || { echo "bash: incus: command not found" >&2; exit 127; }
+echo "$*" >>"$list.log"
+# When each command that changes something started and ended.
+if [[ $1 != list && $1 != exec ]]; then
+    echo "start $(date +%s%N)" >>"$list.times"
+    trap 'echo "end $(date +%s%N)" >>"$list.times"' EXIT
+fi
+case "$*" in
+    'list --format csv -c ns')
+        [[ ! -e $list.slow ]] || sleep 1.5
+        [[ ! -e $list.denied ]] || { echo "Error: You don't have the needed permissions" >&2; exit 1; }
+        echo "Some notice on standard error" >&2
+        cat "$list"
+        ;;
+    'exec web-1 -- bash')
+        [[ -t 0 && -t 1 ]] || { echo "no terminal"; exit 1; }
+        CONTAINER="web-1 over [${SSH_CONNECTION:+ssh}]" exec bash --norc --noprofile
+        ;;
+    'exec no-bash -- bash')
+        echo 'Error: Command not found'
+        exit 127
+        ;;
+    'start --quiet db' | 'start --quiet web-1')
+        sleep 0.3
+        sed -i "s/^$3,.*/$3,RUNNING/" "$list"
+        ;;
+    'stop --quiet --timeout 60 db' | 'stop --quiet --timeout 60 web-1')
+        sleep 0.3
+        sed -i "s/^$5,.*/$5,STOPPED/" "$list"
+        ;;
+    'stop --quiet --timeout 60 no-bash') echo 'Error: It does not want to' >&2; exit 1 ;;
+    # Without --force, Incus only deletes what is stopped.
+    'delete --quiet db') grep -q '^db,STOPPED' "$list" && sed -i '/^db,/d' "$list" ;;
+    'delete --quiet --force web-1') sed -i '/^web-1,/d' "$list" ;;
+    *)
+        echo "Error: unexpected arguments: $*" >&2
+        exit 1
+        ;;
+esac
