@@ -1,0 +1,48 @@
+[package]
+# Internal name only. The shipped executable's name and version come from
+# app.properties (see build.rs and scripts/build_app.sh).
+name = "mXterm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+
+[features]
+# Scripted UI driver used by the benchmark and UI tests. Never in a release.
+dev-hooks = ["rustix/time"]
+
+[dependencies]
+adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
+chacha20poly1305 = "0.11"
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_16"] }
+libsecret = { version = "0.9", features = ["v0_21"] }
+openssh-sftp-client = "0.15"
+rustix = { version = "1.1", features = ["fs", "process", "rand", "termios"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["fs", "io-util", "net", "rt", "sync", "time", "macros"] }
+toml = "1"
+vte = { package = "vte4", version = "0.10", features = ["v0_78"] }
+zeroize = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# The benchmark measures release code without waiting for full LTO.
+[profile.bench-ui]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
