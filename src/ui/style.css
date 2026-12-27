@@ -1,0 +1,63 @@
+/* Keeps text off the window edge; VTE fills the space with its background. */
+vte-terminal {
+  padding: 4px 6px;
+}
+
+/* Whether a container is running, in the sidebar. */
+.container-up {
+  color: var(--success-color);
+}
+.container-down {
+  color: var(--error-color);
+}
+
+/* The page numbers in the window with the shortcuts. The theme gives round buttons no
+   padding but keeps the negative margin that makes up for it, so that GTK warns about
+   a label with a width below zero. */
+stackswitcher.circular > button > label {
+  margin: 0;
+}
+
+/* Above each tab in the split view. The active one has the keyboard. */
+.split-title {
+  min-height: 28px;
+  background-color: var(--headerbar-bg-color);
+  color: color-mix(in srgb, currentColor 60%, transparent);
+}
+.split-title > label {
+  padding: 0 9px;
+}
+/* As high as the title, so that it is easy to hit, but no higher, or the terminals would
+   change their size when it appears. */
+.split-lock {
+  min-height: 28px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 0;
+}
+/* The theme lets the line between two rows be grabbed 8 pixels further down, where it
+   would take the clicks on the locks. GTK itself adds 6 pixels on both sides. */
+.split-rows > separator {
+  margin: 0;
+  padding: 0;
+}
+.split-title.active {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+/* While all of them receive what is typed. The active one is still told apart.
+   Locked ones get nothing, so that the active one only has a line below its title. */
+.multi-exec .split-title.active.locked {
+  background-color: var(--headerbar-bg-color);
+  color: var(--headerbar-fg-color);
+  box-shadow: inset 0 -2px var(--accent-bg-color);
+}
+.multi-exec .split-title:not(.locked) {
+  background-color: color-mix(in srgb, var(--warning-bg-color) 55%, var(--headerbar-bg-color));
+  color: var(--headerbar-fg-color);
+}
+.multi-exec .split-title.active:not(.locked) {
+  background-color: var(--warning-bg-color);
+  color: var(--warning-fg-color);
+}
