@@ -4,7 +4,7 @@ A small, native terminal and SSH client for Linux. Version 1.0.0.
 
 <p><img src="docs/images/about.png" alt="The About window" width="300"></p>
 
-This is the short version. The [complete user guide](mXterm-app-details.md) has pictures, all details
+This is the short version. The [complete user guide](docs/mXterm-app-details.md) has pictures, all details
 and help with problems.
 
 ## What it can do
@@ -78,7 +78,7 @@ To take over servers from `~/.ssh/config`, choose ☰ → *Sessions* → *Import
 | `Ctrl+,` | Preferences |
 | `Ctrl+Shift+K` | List of shortcuts |
 
-All of them are in the [guide](mXterm-app-details.md#shortcuts).
+All of them are in the [guide](docs/mXterm-app-details.md#shortcuts).
 
 ## Good to know
 
@@ -88,5 +88,5 @@ All of them are in the [guide](mXterm-app-details.md#shortcuts).
 - Settings and sessions are in `~/.config/com.oramad.mXterm/`.
 - To update, close the app and replace its files with the new ones.
 
-More help: [If something goes wrong](mXterm-app-details.md#trouble) ·
-[Your data, updates and removal](mXterm-app-details.md#data)
+More help: [If something goes wrong](docs/mXterm-app-details.md#trouble) ·
+[Your data, updates and removal](docs/mXterm-app-details.md#data)
