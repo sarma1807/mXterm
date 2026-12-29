@@ -658,7 +658,7 @@ impl Window {
         add_with_text("new-folder-in", super::folders::create);
         add_with_text("rename-folder", super::folders::rename);
         add_with_text("delete-folder", Self::delete_folder);
-        add("copy", |w| w.with_pane(|p| p.terminal().copy_clipboard_format(vte::Format::Text)));
+        add("copy", |w| w.with_pane(|p| _ = p.copy_selection()));
         add("paste", |w| {
             if let Some(pane) = w.input_pane() {
                 pane.terminal().paste_clipboard();
@@ -666,6 +666,8 @@ impl Window {
         });
         add("select-all", |w| w.with_pane(|p| p.terminal().select_all()));
         add("find", |w| w.with_pane(Pane::find));
+        add("save-text", |w| w.with_pane(Pane::save_text));
+        add("clear-scrollback", |w| w.with_pane(Pane::clear_scrollback));
         add("zoom-in", |w| w.with_pane(|p| p.zoom(Zoom::In)));
         add("zoom-out", |w| w.with_pane(|p| p.zoom(Zoom::Out)));
         add("zoom-reset", |w| w.with_pane(|p| p.zoom(Zoom::Reset)));

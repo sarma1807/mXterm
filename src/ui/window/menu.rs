@@ -4,7 +4,7 @@
 use super::*;
 
 /// (title, action, shortcut). The shortcut is only given where [`shortcuts`] does not know
-/// it: the tab view handles these keys itself.
+/// it: the tab view and the terminal handle these keys themselves.
 type Item = (&'static str, &'static str, &'static str);
 
 /// Each inner list is a section.
@@ -39,8 +39,12 @@ const TERMINAL: &[&[Item]] = &[
     &[("Reconnect", "win.reconnect", ""), ("Close Terminal", "win.close-pane", "")],
 ];
 const EDIT: &[&[Item]] = &[
-    &[("Copy", "win.copy", ""), ("Paste", "win.paste", ""), ("Select All", "win.select-all", "")],
-    &[("Find…", "win.find", "")],
+    &[
+        ("Copy", "win.copy", shortcuts::COPY_SELECTED),
+        ("Paste", "win.paste", shortcuts::PASTE[0]),
+        ("Select All", "win.select-all", ""),
+    ],
+    &[("Find…", "win.find", ""), ("Save Text to File…", "win.save-text", "")],
 ];
 const VIEW: &[&[Item]] = &[
     &[
@@ -64,6 +68,8 @@ const NEEDS_TERMINAL: &[&str] = &[
     "paste",
     "select-all",
     "find",
+    "save-text",
+    "clear-scrollback",
     "zoom-in",
     "zoom-out",
     "zoom-reset",

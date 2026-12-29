@@ -4,6 +4,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 use std::rc::Rc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
@@ -12,7 +13,7 @@ use gtk::{gdk, gio, pango};
 use vte::prelude::*;
 
 use super::context::Context;
-use super::{find_bar, tab::Tab, window::Window};
+use super::{find_bar, shortcuts, tab::Tab, window::Window};
 use crate::askpass::server::Ticket;
 use crate::incus;
 use crate::ssh::{self, Connection};
@@ -107,6 +108,8 @@ mod imp {
         pub scroller: OnceCell<gtk::ScrolledWindow>,
         /// Locked during multi-execution: nothing the user enters may get in.
         pub is_shielded: Cell<bool>,
+        /// While the dialog for saving its text is open.
+        pub is_saving: Cell<bool>,
         pub find_bar: OnceCell<gtk::SearchBar>,
         pub child: Cell<Option<glib::Pid>>,
         /// Absent for a local shell.
@@ -330,6 +333,7 @@ impl Pane {
         pane.add_controller(focus);
         terminal.add_controller(pane.wheel_zoom());
         terminal.add_controller(pane.click_watch());
+        terminal.add_controller(pane.selection_watch());
         scroller.add_controller(pane.key_watch());
 
         let imp = pane.imp();
@@ -411,6 +415,69 @@ impl Pane {
         click
     }
 
+    /// Copies what was selected with the mouse as soon as its button is released.
+    ///
+    /// Not whenever the selection changes: finding text and selecting all change it too.
+    fn selection_watch(&self) -> gtk::EventControllerLegacy {
+        // A gesture would not see the release, because the terminal claims the drag.
+        let events = gtk::EventControllerLegacy::new();
+        events.set_propagation_phase(gtk::PropagationPhase::Capture);
+        events.connect_event(clone!(
+            #[weak(rename_to = pane)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, event| {
+                let is_release = event.event_type() == gdk::EventType::ButtonRelease;
+                let button = event.downcast_ref::<gdk::ButtonEvent>().map(|event| event.button());
+                if is_release && button == Some(gdk::BUTTON_PRIMARY) {
+                    // The terminal has to handle it first.
+                    glib::idle_add_local_once(move || _ = pane.copy_selection());
+                }
+                glib::Propagation::Proceed
+            }
+        ));
+        events
+    }
+
+    /// Returns whether there was something to copy.
+    pub fn copy_selection(&self) -> bool {
+        let terminal = self.terminal();
+        let has_selection = terminal.has_selection();
+        if has_selection {
+            terminal.copy_clipboard_format(vte::Format::Text);
+        }
+        has_selection
+    }
+
+    /// Handles the keys for copying and pasting that programs would get otherwise.
+    fn clipboard_key(&self, keys: &gtk::EventControllerKey) -> bool {
+        let scroller = self.imp().scroller.get().expect("set in new()");
+        // Something else in it, such as a menu, keeps its keys.
+        if !self.is_focus(self.terminal()) && !self.is_focus(scroller) {
+            return false;
+        }
+        let event = keys.current_event().and_then(|event| event.downcast::<gdk::KeyEvent>().ok());
+        let Some(event) = event else { return false };
+        // As for the other shortcuts, also with a keyboard layout of another alphabet.
+        let is = |accelerator: &str| {
+            gtk::accelerator_parse(accelerator).is_some_and(|(key, modifiers)| {
+                event.matches(key, modifiers) != gdk::KeyMatch::None
+            })
+        };
+        if shortcuts::PASTE.iter().any(|key| is(key)) {
+            // The action knows which terminal gets it if this one is locked.
+            return self.activate_action("win.paste", None).is_ok();
+        }
+        // Without a selection, the program gets it, which it stops.
+        if !is(shortcuts::COPY_SELECTED) || !self.copy_selection() {
+            return false;
+        }
+        // So that pressing it again stops the program.
+        self.terminal().unselect_all();
+        true
+    }
+
     /// Handles a key as if it was pressed in this terminal.
     fn forward_key(&self, keys: &gtk::EventControllerKey) -> bool {
         self.imp().is_key.set(true);
@@ -443,6 +510,9 @@ impl Pane {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |keys, _, _, _| {
+                if pane.clipboard_key(keys) {
+                    return glib::Propagation::Stop;
+                }
                 let Some(window) = pane.window().filter(Window::is_multi_exec) else {
                     return glib::Propagation::Proceed;
                 };
@@ -545,6 +615,82 @@ impl Pane {
         self.imp().find_bar.get().expect("set in new()").set_search_mode(true);
     }
 
+    /// Forgets all text but the line with the cursor, which moves to the top. So the prompt
+    /// stays, with what the user has typed there. The program in the terminal gets no input.
+    pub fn clear_scrollback(&self) {
+        let terminal = self.terminal();
+        let Some(rows) = terminal.vadjustment() else { return };
+        let has_scrollback = rows.upper() - rows.lower() > rows.page_size();
+        let first_on_screen = rows.lower().max(rows.upper() - rows.page_size()) as i64;
+        let (column, row) = terminal.cursor_position();
+        let above = row - first_on_screen;
+        let lines = terminal.scrollback_lines();
+        terminal.set_scrollback_lines(0);
+        terminal.set_scrollback_lines(lines);
+        if above > 0 {
+            // Deletes the lines above, puts the cursor back into its own, and clears the
+            // scrollback again, because the deleted lines have moved there.
+            let delete = format!("\x1b[H\x1b[{above}M\x1b[1;{}H\x1b[3J", column + 1);
+            terminal.feed(delete.as_bytes());
+        }
+        // Programs that use the whole screen, such as an editor, have no scrollback. They draw
+        // it again when its size changes.
+        if !has_scrollback && let Some(pty) = terminal.pty() {
+            let terminal = terminal.clone();
+            // The size of the window may change in between.
+            let size = move |less: i64| {
+                let (rows, columns) = (terminal.row_count() - less, terminal.column_count());
+                _ = pty.set_size(rows as i32, columns as i32);
+            };
+            size(1);
+            glib::timeout_add_local_once(REDRAW_DELAY, move || size(0));
+        }
+    }
+
+    /// Asks for a file and writes everything into it that the terminal still remembers.
+    pub fn save_text(&self) {
+        // Holding the keys down must not open one dialog after the other.
+        if self.imp().is_saving.replace(true) {
+            return;
+        }
+        // What is there now, even if the terminal goes on or closes while the user chooses.
+        let text = self.all_text();
+        let dialog = gtk::FileDialog::builder()
+            .title("Save Text to File")
+            .modal(false)
+            .initial_name(file_name(&self.title()))
+            .build();
+        if let Some(documents) = glib::user_special_dir(glib::UserDirectory::Documents) {
+            dialog.set_initial_folder(Some(&gio::File::for_path(documents)));
+        }
+        let window = self.window();
+        let pane = self.downgrade();
+        glib::spawn_future_local(async move {
+            let chosen = dialog.save_future(window.as_ref()).await;
+            if let Some(pane) = pane.upgrade() {
+                pane.imp().is_saving.set(false);
+            }
+            // Without a file, the user has cancelled.
+            let Ok(file) = chosen else { return };
+            let result = match text {
+                Ok(text) => write_text(&file, text).await,
+                Err(error) => Err(error),
+            };
+            if let (Err(error), Some(window)) = (result, window) {
+                window.show_message("Text Was Not Saved", &error.to_string());
+            }
+        });
+    }
+
+    /// Lines that were too long for the window are whole again.
+    pub fn all_text(&self) -> Result<glib::Bytes, glib::Error> {
+        let memory = gio::MemoryOutputStream::new_resizable();
+        let cancellable = gio::Cancellable::NONE;
+        self.terminal().write_contents_sync(&memory, vte::WriteFlags::Default, cancellable)?;
+        memory.close(cancellable)?;
+        Ok(memory.steal_as_bytes())
+    }
+
     /// Ctrl and the mouse wheel change the text size of the terminal under the pointer.
     fn wheel_zoom(&self) -> gtk::EventControllerScroll {
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
@@ -587,6 +733,9 @@ impl Pane {
     }
 }
 
+/// Long enough for a program on a server to notice both sizes.
+const REDRAW_DELAY: Duration = Duration::from_millis(100);
+
 /// How far two fingers move on a touchpad for one step of the text size.
 const PIXELS_PER_STEP: f64 = 30.0;
 
@@ -597,7 +746,29 @@ pub enum Zoom {
     Reset,
 }
 
+/// Replaces the file only when everything has been written.
+async fn write_text(file: &gio::File, text: glib::Bytes) -> Result<(), glib::Error> {
+    let written = file.replace_contents_future(text, None, false, gio::FileCreateFlags::NONE);
+    written.await.map(|_| ()).map_err(|(_, error)| error)
+}
+
+/// A name for the saved text, such as "Web 1 2026-12-29 14-05-09.txt".
+fn file_name(title: &str) -> String {
+    let now = glib::DateTime::now_local().and_then(|now| now.format("%Y-%m-%d %H-%M-%S"));
+    // The program in a local terminal chooses its title. Windows drives allow fewer characters.
+    let is_allowed = |c: char| !c.is_control() && !r#"<>:"/\|?*"#.contains(c);
+    let title: String =
+        title.chars().map(|c| if is_allowed(c) { c } else { '-' }).take(60).collect();
+    let title = title.trim_start_matches(['.', ' ']);
+    format!("{title} {}.txt", now.unwrap_or_default()).trim_start().to_owned()
+}
+
 fn context_menu() -> gio::Menu {
+    let with_key = |label, action, key: &str| {
+        let item = gio::MenuItem::new(Some(label), Some(action));
+        item.set_attribute_value("accel", Some(&key.to_variant()));
+        item
+    };
     let section = |items: &[(&str, &str)]| {
         let menu = gio::Menu::new();
         for (label, action) in items {
@@ -606,15 +777,15 @@ fn context_menu() -> gio::Menu {
         menu
     };
     let menu = gio::Menu::new();
-    menu.append_section(
-        None,
-        &section(&[
-            ("Copy", "win.copy"),
-            ("Paste", "win.paste"),
-            ("Select All", "win.select-all"),
-            ("Find…", "win.find"),
-        ]),
-    );
+    let edit = section(&[
+        ("Select All", "win.select-all"),
+        ("Find…", "win.find"),
+        ("Save Text to File…", "win.save-text"),
+        ("Clear Scrollback", "win.clear-scrollback"),
+    ]);
+    edit.prepend_item(&with_key("Paste", "win.paste", shortcuts::PASTE[0]));
+    edit.prepend_item(&with_key("Copy", "win.copy", shortcuts::COPY_SELECTED));
+    menu.append_section(None, &edit);
     menu.append_section(
         None,
         &section(&[
@@ -651,6 +822,15 @@ mod tests {
         for answer in ["\x1b[1;6R", "\x1b[?61;1;21;22;28c", "\x1b[<0;5;5M", "\x1b[O"] {
             assert_eq!(Input::from_sent(answer, false), None);
         }
+    }
+
+    #[test]
+    fn a_title_makes_a_safe_file_name() {
+        assert!(file_name("Web 1").starts_with("Web 1 2"));
+        assert!(file_name("me@pc: ~/a/b").starts_with("me@pc- ~-a-b 2"));
+        assert!(file_name("../../.bashrc\n").starts_with("-..-.bashrc- 2"));
+        assert!(file_name(" ").starts_with('2') && file_name("").ends_with(".txt"));
+        assert!(file_name(&"é".repeat(500)).len() < 255);
     }
 
     #[test]

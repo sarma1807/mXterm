@@ -81,7 +81,29 @@ impl Window {
     pub fn show_popup(&self, dialog: &impl IsA<adw::Dialog>) {
         let dialog = dialog.upcast_ref::<adw::Dialog>();
         dialog.present(None::<&gtk::Widget>);
-        self.track_popup(dialog);
+        let parent = self.track_popup(dialog);
+        if let Some(popup) = dialog.root().and_downcast::<gtk::Window>() {
+            popup.set_transient_for(Some(&parent));
+        }
+    }
+
+    /// The same in the middle of the screen, wherever this window is and whatever its size.
+    ///
+    /// Wayland lets no app choose the position. The desktop puts a window with a parent over
+    /// that parent, and one without in the middle, so the parent is only set afterwards.
+    pub fn show_popup_centered(&self, dialog: &adw::Dialog) {
+        dialog.present(None::<&gtk::Widget>);
+        let parent = self.track_popup(dialog).downgrade();
+        let Some(popup) = dialog.root().and_downcast::<gtk::Window>() else { return };
+        let is_shown = Cell::new(false);
+        popup.add_tick_callback(move |popup, _| {
+            // The second frame only comes when the first one is on the screen.
+            if !is_shown.replace(true) {
+                return glib::ControlFlow::Continue;
+            }
+            popup.set_transient_for(parent.upgrade().as_ref());
+            glib::ControlFlow::Break
+        });
     }
 
     /// Shows a question and passes on the answer.
@@ -137,12 +159,12 @@ impl Window {
         });
     }
 
-    fn track_popup(&self, dialog: &adw::Dialog) {
+    /// Returns the window that was the newest one until now.
+    fn track_popup(&self, dialog: &adw::Dialog) -> gtk::Window {
         let parent = self.top_window();
         self.remember_focus();
         self.imp_popups().borrow_mut().push(Popup { dialog: dialog.clone(), focus: None });
         if let Some(popup) = dialog.root().and_downcast::<gtk::Window>() {
-            popup.set_transient_for(Some(&parent));
             popup.set_modal(false);
         }
         dialog.connect_closed(clone!(
@@ -151,6 +173,7 @@ impl Window {
             move |dialog| window.forget_popup(dialog)
         ));
         self.enable_only_newest();
+        parent
     }
 
     fn forget_popup(&self, dialog: &adw::Dialog) {

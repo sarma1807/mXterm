@@ -72,7 +72,7 @@ pub fn show(window: &Window) -> adw::Dialog {
         .content_width(340)
         .child(&view)
         .build();
-    window.show_popup(&dialog);
+    window.show_popup_centered(&dialog);
     dialog
 }
 

@@ -13,6 +13,7 @@
 //!   `select-row ROW` (as well), `answer RESPONSE`, `accept` (press the default button), `open-container HOST NAME`,
 //!   `until-text-percent N`, `toggle-group HOST GROUP` (open or close it), `group-menu HOST GROUP` (print it),
 //!   `move session|incus|folder WHAT FOLDER`,
+//!   `all-text` (print it, with what has scrolled away), `set-clipboard TEXT`, `until-clipboard TEXT`,
 //!   `cpu`, `mem LABEL`, `shot PATH`, `shot-popup PATH`, `quit`
 //! `MXTERM_START_NS` (from `date +%s%N`) makes it report the time to first frame.
 
@@ -89,6 +90,21 @@ async fn run(window: &Window, command: &str) {
                 pane.terminal().paste_text(&rest.replace("\\n", "\n"));
             }
         }
+        "set-clipboard" => window.clipboard().set_text(rest),
+        "until-clipboard" => {
+            let started = Instant::now();
+            loop {
+                let text = window.clipboard().read_text_future().await.ok().flatten();
+                if text.as_deref() == Some(rest) {
+                    break;
+                }
+                if started.elapsed() > Duration::from_secs(20) {
+                    println!("the clipboard has {text:?} instead of {rest:?}");
+                    std::process::exit(1);
+                }
+                glib::timeout_future(Duration::from_millis(20)).await;
+            }
+        }
         "save-password" => {
             let (id, password) = rest.split_once(' ').expect("save-password ID PASSWORD");
             window.save_password_for_test(id, password).await;
@@ -134,6 +150,10 @@ async fn run(window: &Window, command: &str) {
                 "{}",
                 pane.terminal().text_format(vte::Format::Text).unwrap_or_default().trim()
             );
+        }
+        "all-text" => {
+            let pane = window.active_pane().expect("a terminal is open");
+            println!("{}", String::from_utf8_lossy(&pane.all_text().expect("it can be read")));
         }
         "expect-freed" => {
             // Opens what the action opens, a dialog or window, and closes it again.

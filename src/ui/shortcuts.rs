@@ -7,7 +7,7 @@ const SHORTCUTS: &[(&str, &str, &str, &str)] = &[
     ("Tabs", "New tab", "win.new-tab", "<Ctrl><Shift>t"),
     ("Tabs", "New window", "app.new-window", "<Ctrl><Shift>n"),
     ("Tabs", "Close window", "window.close", "<Ctrl><Shift>q"),
-    ("Tabs", "New SSH session", "win.new-session", "<Ctrl><Shift>s"),
+    ("Tabs", "New SSH session", "win.new-session", "<Ctrl><Shift>d"),
     ("Tabs", "Show several tabs at once", "win.split-view", "<Ctrl><Shift>g"),
     ("Tabs", "Type in all visible terminals", "win.multi-exec", "<Ctrl><Shift>m"),
     ("Tabs", "Leave this one out of that, or not", "win.lock-view", "<Ctrl><Shift>l"),
@@ -22,6 +22,7 @@ const SHORTCUTS: &[(&str, &str, &str, &str)] = &[
     ("Terminal", "Paste", "win.paste", "<Ctrl><Shift>v"),
     ("Terminal", "Select all", "win.select-all", "<Ctrl><Shift>a"),
     ("Terminal", "Find", "win.find", "<Ctrl><Shift>f"),
+    ("Terminal", "Save text to a file", "win.save-text", "<Ctrl><Shift>s"),
     ("Terminal", "Larger text", "win.zoom-in", "<Ctrl>plus"),
     ("Terminal", "Smaller text", "win.zoom-out", "<Ctrl>minus"),
     ("Terminal", "Normal text size", "win.zoom-reset", "<Ctrl>0"),
@@ -29,6 +30,14 @@ const SHORTCUTS: &[(&str, &str, &str, &str)] = &[
     ("Help", "Keyboard shortcuts", "win.shortcuts", "<Ctrl><Shift>k"),
     ("Help", "About this app", "win.about", "F1"),
 ];
+
+/// Copies too, but only while text is selected. Handled by the terminal, because otherwise
+/// the program in it gets this key.
+pub const COPY_SELECTED: &str = "<Ctrl>c";
+
+/// Paste too. Also handled by the terminal, so that text fields keep these keys. Menus show
+/// the first one, and the last one is not listed.
+pub const PASTE: &[&str] = &["<Ctrl>v", "<Shift>Insert", "<Shift>KP_Insert"];
 
 const CONTAINER_GROUP: &str = "Selected Incus containers";
 
@@ -76,10 +85,13 @@ pub fn show(parent: &impl IsA<gtk::Window>) {
     let section = gtk::ShortcutsSection::builder().visible(true).build();
     for name in ["Tabs", "Terminal", CONTAINER_GROUP, "Help"] {
         let group = gtk::ShortcutsGroup::builder().title(name).build();
+        let paste = PASTE[..2].join(" ");
+        let clipboard = [("Copy selected text", COPY_SELECTED), ("Paste text", &paste)];
+        let clipboard = clipboard.into_iter().filter(|_| name == "Terminal");
         let own = SHORTCUTS.iter().filter(|s| s.0 == name).map(|s| (s.1, s.3));
         let tab_view = TAB_VIEW.iter().copied().filter(|_| name == "Tabs");
         let container = CONTAINER.iter().copied().filter(|_| name == CONTAINER_GROUP);
-        for (title, accelerator) in own.chain(tab_view).chain(container) {
+        for (title, accelerator) in clipboard.chain(own).chain(tab_view).chain(container) {
             group.add_shortcut(
                 &gtk::ShortcutsShortcut::builder().title(title).accelerator(accelerator).build(),
             );
@@ -99,7 +111,12 @@ mod tests {
     fn no_key_has_two_meanings() {
         let own = SHORTCUTS.iter().flat_map(|s| aliases(s.2).iter().copied().chain([s.3]));
         let tab_view = TAB_VIEW.iter().flat_map(|s| s.1.split(' '));
-        let mut keys: Vec<String> = own.chain(tab_view).map(str::to_lowercase).collect();
+        let mut keys: Vec<String> = own
+            .chain(tab_view)
+            .chain([COPY_SELECTED])
+            .chain(PASTE.iter().copied())
+            .map(str::to_lowercase)
+            .collect();
         let count = keys.len();
         keys.sort();
         keys.dedup();
