@@ -75,6 +75,178 @@ scenario_dialogs_and_windows_are_freed() {
         "expect-freed win.delete-folder Lab" "expect-freed app.new-window" "expect dialogs 0" quit
 }
 
+scenario_copy_with_mouse_and_ctrl_c() {
+    # The same word is wherever the pointer is, and the program notes each Ctrl+C that it gets.
+    local run=$XDG_RUNTIME_DIR/ran word
+    word=$(printf 'mark%.0s' {1..15})
+    drive "wait 800" "type clear; (trap 'echo stop >>$run' INT; for i in {1..60}; do echo $word; done; while :; do sleep 0.1; done)\\n" \
+        "until-clipboard $word" "set-clipboard other" "until-clipboard $word" "wait 2500" quit &
+    local app=$!
+    sleep 1.8
+    # A double click selects the word and copies it. The first Ctrl+C copies it again, and
+    # the other two are for the program.
+    scripts/fake-input.py move:-300,0 drag:0,0 drag:0,0 pause pause ctrl:key:46 pause \
+        ctrl:key:46 pause ctrl:key:46 || { kill $app; fail "could not use the mouse"; }
+    wait $app || return
+    received stop 2
+}
+
+scenario_paste_with_ctrl_v_and_shift_insert() {
+    # In one terminal, and in two at once. The key that the menu had before still works.
+    local run=$XDG_RUNTIME_DIR/ran mode pid
+    for mode in "wait 1" "action win.multi-exec"; do
+        drive "wait 800" "action win.new-tab" "wait 400" "action win.split-view" "wait 300" "$mode" \
+            "set-clipboard echo pasted >>$run" "wait 3000" "press <Ctrl><Shift>v" "wait 300" \
+            "type \\n" "wait 500" quit &
+        pid=$!
+        sleep 2
+        scripts/fake-input.py ctrl:key:47 pause key:28 pause shift:key:110 pause key:28 ||
+            { kill $pid; fail "could not use the keyboard"; }
+        wait $pid || return
+    done
+    # Three times in one terminal, and three times in both.
+    received pasted 9
+}
+
+scenario_text_is_saved_to_a_file() {
+    # The dialog suggests the folder for documents, which is a temporary one here.
+    local folder=$XDG_RUNTIME_DIR/documents files long
+    mkdir "$folder"
+    echo "XDG_DOCUMENTS_DIR=\"$folder\"" >"$XDG_CONFIG_HOME/user-dirs.dirs"
+    long=$(printf 'long%.0s' {1..100})
+    drive "wait 800" "action win.open-session key" "until \$" \
+        "type for i in \$(seq 3000); do echo line-\$i; done; echo $long; echo the-\$((40+2))nd\\n" \
+        "until the-42nd" "press <Ctrl><Shift>s" "press <Ctrl><Shift>s" "wait 6000" quit &
+    local app=$!
+    sleep 4
+    scripts/fake-input.py key:28 || { kill $app; fail "could not use the keyboard"; }
+    wait $app || return
+    files=("$folder"/*)
+    ((${#files[@]} == 1)) && [[ ${files[0]##*/} == "Key login 2"*.txt ]] || fail "found ${files[*]}"
+    # Everything, although most of it has scrolled away, and the long line in one piece.
+    diff <(seq -f line-%g 3000) <(grep -x 'line-[0-9]*' "${files[0]}") >/dev/null || fail "lines are missing"
+    grep -qx "$long" "${files[0]}" && grep -qx the-42nd "${files[0]}" || fail "the end is missing"
+}
+
+scenario_scrollback_is_cleared() {
+    # Only the prompt stays, with what was typed there, and new text is kept again as before.
+    local run=$XDG_RUNTIME_DIR/cleared found
+    drive "wait 800" "action win.open-session key" "until \$" \
+        "type for i in \$(seq 500); do echo old-\$i; done; echo end-\$((40+2))\\n" "until end-42" \
+        "type echo kept-\$((40+" "wait 300" "all-text" "action win.clear-scrollback" "wait 300" \
+        "action win.clear-scrollback" "wait 300" "all-text" "type 4))\\n" "until kept-44" \
+        "type for i in \$(seq 500); do echo new-\$i; done; echo end-\$((40+3))\\n" "until end-43" \
+        "all-text" quit >"$run" || { tail -3 "$run"; return 1; }
+    # The old text is only there before, the typed text before, after and at the end.
+    found=$(for word in old-1 old-500 end-42 new-1; do grep -cx "$word" "$run"; done | xargs)
+    [[ $found == "1 1 1 1" ]] || fail "found $found"
+    (($(grep -c 'echo kept-\$((40+' "$run") == 3)) || fail "the typed text is lost"
+    # A few lines that all fit on the screen, and a program that uses all of it.
+    seq -f 'page-%g' 300 >~/.ssh/pages
+    drive "wait 800" "type echo short-\$((40+2))\\n" "until short-42" "action win.clear-scrollback" \
+        "wait 400" "all-text" "type less ~/.ssh/pages\\n" "until page-9" \
+        "action win.clear-scrollback" "wait 600" "text" "type q" "wait 300" \
+        "type echo back-\$((40+2))\\n" "until back-42" quit >"$run" || { tail -3 "$run"; return 1; }
+    ! grep -x short-42 "$run" || fail "a short text is not cleared"
+    grep -qx page-1 "$run" && grep -qx page-9 "$run" || fail "the program did not draw its screen again"
+}
+
+# start_drive COMMANDS: the same in the background, for using the mouse and keyboard meanwhile.
+start_drive() { drive "$@" & driven=$!; }
+# input DELAY STEPS: STEPS are for fake-input.py, that many seconds after the start.
+input() {
+    sleep "$1"
+    scripts/fake-input.py "${@:2}" || { kill $driven; fail "could not use the mouse or keyboard"; }
+}
+
+scenario_about_is_in_the_middle_of_the_screen() {
+    # Its close button is where that puts it, whatever the size of the window behind it.
+    local size driven
+    for size in "1100 700" "700 420"; do
+        start_drive "wait 800" "size $size" "wait 300" "press F1" "wait 300" "expect dialogs 1" \
+            "wait 2200" "expect dialogs 0" quit
+        input 1.8 move:-14,-144 drag:0,0
+        wait $driven || fail "not with a window of $size"
+    done
+}
+
+scenario_only_the_mouse_copies_by_itself() {
+    # Neither selecting all, nor finding, nor a click for a program that uses the mouse.
+    local run=$XDG_RUNTIME_DIR/dragged word driven
+    word=$(printf 'mark%.0s' {1..15})
+    start_drive "wait 800" "type clear; for i in {1..60}; do echo $word; done; printf '\\033[?1000h'; cat >$run\\n" \
+        "wait 300" "set-clipboard other" "action win.select-all" "wait 2000" "until-clipboard other" quit
+    input 1.8 move:-300,0 drag:0,0
+    wait $driven || fail "something else copied"
+    # Dragging selects a part of the word, which is pasted into the file.
+    start_drive "wait 800" "type clear; for i in {1..60}; do echo $word; done; cat >$run\\n" "wait 2500" \
+        "press <Ctrl><Shift>v" "wait 200" "type \\n" "wait 300" quit
+    input 1.8 move:-300,0 drag:200,0
+    wait $driven || return
+    grep -qxE '[mark]{10,50}' "$run" || fail "dragging copied $(<"$run")"
+}
+
+scenario_text_fields_keep_their_keys() {
+    # Pasted into the search of the sidebar, which then shows less, and copied from there.
+    local run=$XDG_RUNTIME_DIR/ran driven
+    start_drive "wait 800" "type cat >$run\\n" "wait 200" "action win.select-all" \
+        "set-clipboard Nothing there" "wait 2200" "sidebar" "expect sidebar-rows 1" \
+        "set-clipboard other" "until-clipboard Nothing there" quit
+    input 1.6 move:-560,-290 drag:0,0 pause ctrl:key:47 pause pause pause pause ctrl:key:30 ctrl:key:46
+    wait $driven || return
+    [[ ! -s $run ]] || fail "the terminal got it"
+}
+
+scenario_copy_and_paste_in_a_locked_terminal() {
+    # Its text can be copied without stopping the programs in the others, which get what is pasted.
+    local run=$XDG_RUNTIME_DIR/ran driven
+    start_drive "wait 800" "type PS1=; trap 'echo stop >>$run' INT; while ! read -r a; do :; done; echo \$a >>$run\\n" \
+        "action win.new-tab" "wait 400" "type PS1=; clear; echo text; cat >>$run\\n" "wait 300" \
+        "action win.split-view" "action win.multi-exec" "wait 200" "press <Ctrl><Shift>l" \
+        "action win.select-all" "wait 3800" quit
+    input 2.2 ctrl:key:46 pause ctrl:key:47 pause key:28
+    wait $driven || return
+    grep -qx stop "$run" && fail "copying stopped a program"
+    received text 1
+}
+
+scenario_saving_text_can_be_cancelled_or_fail() {
+    local folder=$XDG_RUNTIME_DIR/documents driven
+    mkdir "$folder"
+    echo "XDG_DOCUMENTS_DIR=\"$folder\"" >"$XDG_CONFIG_HOME/user-dirs.dirs"
+    # Escape, and then the dialog can be opened again, here for a connection that is lost.
+    start_drive "wait 800" "action win.save-text" "wait 3500" "action win.open-session down" \
+        "until Connection refused" "action win.save-text" "wait 3500" "expect dialogs 0" quit
+    input 2.5 key:1
+    [[ -z $(ls "$folder") ]] || { kill $driven; fail "it was saved after Escape"; }
+    input 2.7 key:28
+    wait $driven || return
+    grep -q 'Connection refused' "$folder/Nothing there "*.txt || fail "the lost session was not saved"
+    # The folder is gone when the user has chosen a name.
+    start_drive "wait 800" "action win.save-text" "wait 4500" "expect dialogs 1" quit
+    sleep 2
+    rm -r "$folder"
+    input 0.3 key:28
+    wait $driven || fail "the failure was not shown"
+}
+
+scenario_clearing_leaves_other_terminals_alone() {
+    local run=$XDG_RUNTIME_DIR/cleared
+    drive "wait 800" "type clear; seq -f left-%g 100\\n" "until left-100" "action win.split-right" "wait 500" \
+        "type clear; seq -f right-%g 100\\n" "until right-100" "action win.clear-scrollback" "wait 300" \
+        "all-text" "action win.next-pane" "wait 200" "all-text" \
+        "action win.open-session down" "until Connection refused" "wait 200" \
+        "action win.clear-scrollback" "wait 300" "expect disconnected 1" "all-text" quit >"$run" || return
+    ! grep -x 'right-[0-9]*' "$run" || fail "it was not cleared"
+    (($(grep -cx 'left-[0-9]*' "$run") == 100)) || fail "the other one was cleared"
+    ! grep 'Connection refused' <(grep -v ^until "$run") || fail "a lost connection was not cleared"
+}
+
+scenario_the_moved_shortcut_opens_a_new_session() {
+    drive "wait 800" "press <Ctrl><Shift>d" "wait 400" "expect dialogs 1" "action window.close" \
+        "wait 400" "expect dialogs 0" quit
+}
+
 scenario_text_size_over_ssh() {
     # Each terminal has its own size, and the server learns the new number of columns.
     drive "wait 800" "action win.open-session key" "until \$" "expect text-percent 100" \

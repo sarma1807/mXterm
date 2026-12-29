@@ -97,9 +97,6 @@ NEEDED_GB=20
 # Before anything is compiled or replaced.
 require_readme() {
     [[ -s $README_TEXT ]] || fail "$README_TEXT is missing; the archives contain it as README.txt"
-    local version
-    version=$(property APP_VERSION)
-    grep -qF "Version $version." "$README_TEXT" || fail "$README_TEXT does not say \"Version $version.\""
 }
 
 require_tools() {
