@@ -3,8 +3,7 @@
 <h1 align="center">mXterm: the complete user guide</h1>
 
 <p align="center">
-A small, native terminal and SSH client for Linux.<br>
-Version 1.0.0
+A small, native terminal and SSH client for Linux.
 </p>
 
 ![The mXterm window: saved sessions on the left, a server's terminal on the right](images/main-window.png)
@@ -22,7 +21,7 @@ This guide explains everything the app can do and how to do it. New here? Read
 | 🚀 | [Quick start](#quick-start) | Install, start, first connection |
 | 🧭 | [A tour of the window](#tour) | What each part and button does |
 | 📋 | [The main menu](#main-menu) | Where to find every option |
-| 💻 | [Working in a terminal](#terminal) | Copy, paste, find, text size |
+| 💻 | [Working in a terminal](#terminal) | Copy, paste, find, save, text size |
 | 📑 | [Tabs, windows and splits](#tabs) | Several terminals in one window |
 | 🪟 | [Several tabs at once](#split-view) | Up to four tabs next to each other |
 | 📢 | [Type in many terminals at once](#multi-execution) | One command on several servers |
@@ -54,6 +53,7 @@ This guide explains everything the app can do and how to do it. New here? Read
 | 🚇 | **Port forwards, jump hosts, X11** | Set up once per session |
 | 📦 | **Incus containers** | On this computer or on a server, one by one or in groups |
 | 🔎 | **Find** | Search in everything the terminal still remembers |
+| 💾 | **Save text** | Write everything the terminal still remembers into a file |
 | 🎨 | **Light and dark theme** | Or follow the desktop; any font; text size per terminal |
 
 <a id="quick-start"></a>
@@ -85,7 +85,7 @@ any key or click closes it.
 
 ### 3. Connect to a server
 
-1. Press `Ctrl+Shift+S`, or choose **+** above the list and then *New SSH Session…*
+1. Press `Ctrl+Shift+D`, or choose **+** above the list and then *New SSH Session…*
 2. Enter the **host**, such as `server.example.com`, and your **user** name.
 3. Choose **Save**.
 4. Double-click the new entry in the list.
@@ -155,7 +155,7 @@ keyboard shortcut next to each option that has one. Options that you cannot use 
 
 | Sub-menu | Option | Shortcut |
 |---|---|---|
-| **Sessions** | New SSH Session… | `Ctrl+Shift+S` |
+| **Sessions** | New SSH Session… | `Ctrl+Shift+D` |
 | | New Incus Connection… | |
 | | New Folder… | |
 | | Import from SSH Config | |
@@ -170,10 +170,11 @@ keyboard shortcut next to each option that has one. Options that you cannot use 
 | | Next Terminal in Tab | `Ctrl+Shift+P` |
 | | Reconnect | `Ctrl+Shift+R` |
 | | Close Terminal | `Ctrl+Shift+W` |
-| **Edit** | Copy | `Ctrl+Shift+C` |
-| | Paste | `Ctrl+Shift+V` |
+| **Edit** | Copy | `Ctrl+C` |
+| | Paste | `Ctrl+V` |
 | | Select All | `Ctrl+Shift+A` |
 | | Find… | `Ctrl+Shift+F` |
+| | Save Text to File… | `Ctrl+Shift+S` |
 | **View** | Show or Hide Sessions | `F9` |
 | | Show or Hide Files on the Server | `Ctrl+Shift+B` |
 | | Larger Text | `Ctrl++` |
@@ -198,16 +199,45 @@ Things that belong to one entry are in the menu of that entry: right-click it, o
 
 | To do this | Do this |
 |---|---|
-| Copy | Select text with the mouse, then `Ctrl+Shift+C` |
-| Paste | `Ctrl+Shift+V` |
+| Copy | Select text with the mouse. It is copied when you release the button |
+| Copy text that is already selected | `Ctrl+C`. `Ctrl+Shift+C` works too |
+| Paste | `Ctrl+V` or `Shift+Insert`. `Ctrl+Shift+V` works too |
 | Select everything | `Ctrl+Shift+A` |
+| Save all text to a file | `Ctrl+Shift+S` |
+| Clear the screen and the text that has scrolled away | Right-click → *Clear Scrollback* |
 | Make the text larger or smaller | `Ctrl` and `+` or `-`, or `Ctrl` with the mouse wheel |
 | Normal text size again | `Ctrl+0` |
 
-> `Ctrl+C` without `Shift` still stops the running program, as in every terminal.
+> **`Ctrl+C` has two uses.** While text is selected, it copies the text and removes the selection. Without
+> a selection it stops the running program, as in every terminal. If text is selected and you want to
+> stop the program, press it twice.
+
+Selecting text with the mouse replaces what was on the clipboard. Text that you select with
+`Ctrl+Shift+A` or find with `Ctrl+Shift+F` is only copied when you press `Ctrl+C`.
+
+`Ctrl+V` always pastes, so programs in the terminal do not get this key. In `vim`, use `Ctrl+Q` to
+select a block; in `nano` and `less`, use `Page Down` for the next page.
 
 Each terminal has its own text size, from 30 % to 500 %. A server is told about the new number of
 columns, so programs there adapt.
+
+### 💾 Save or clear the text
+
+**To save it**, press `Ctrl+Shift+S`, or right-click and choose *Save Text to File…* It works for SSH
+sessions, containers and local shells, also after the connection was lost.
+
+- The file has everything that the terminal still remembers, as plain text without colours. By default
+  these are the last 10,000 lines. For longer sessions, raise *Scrollback* in the preferences first.
+- It has the text from the moment you pressed the keys. What comes later is not added.
+- While a program such as `vim` or `less` uses the whole screen, only that screen is saved. Close the
+  program first.
+
+> ⚠️ The file is not encrypted. Look through it before you share it, in case it shows something secret.
+
+**To clear it**, right-click and choose *Clear Scrollback*. The screen and the text that has scrolled away
+are gone for good, for this terminal only. Only the line with the cursor stays, at the top, with what you
+have typed there. Nothing is sent to the server. Programs that use the whole screen, such as `less`, draw it
+again.
 
 ### 🔎 Find text
 
@@ -312,7 +342,7 @@ A session remembers how to reach a server.
 
 ### Create or change one
 
-Press `Ctrl+Shift+S` for a new one. For an existing one, right-click it and choose *Edit…*
+Press `Ctrl+Shift+D` for a new one. For an existing one, right-click it and choose *Edit…*
 
 <p><img src="images/session-editor.png" alt="The session editor" width="480"></p>
 
@@ -564,7 +594,7 @@ second page. The shortcuts cannot be changed.
 | `Ctrl+Shift+T` | New tab |
 | `Ctrl+Shift+N` | New window |
 | `Ctrl+Shift+Q` | Close the window |
-| `Ctrl+Shift+S` | New SSH session |
+| `Ctrl+Shift+D` | New SSH session |
 | `Ctrl+Tab` or `Ctrl+Page Down` | Next tab |
 | `Ctrl+Shift+Tab` or `Ctrl+Page Up` | Previous tab |
 | `Alt+1` … `Alt+9`, `Alt+0` | Go to tab 1 to 9, or 10 |
@@ -586,10 +616,12 @@ second page. The shortcuts cannot be changed.
 
 | Shortcut | What it does |
 |---|---|
-| `Ctrl+Shift+C` | Copy |
-| `Ctrl+Shift+V` | Paste |
+| `Ctrl+C` | Copy the selected text. Without a selection, stop the running program |
+| `Ctrl+Shift+C` | Copy, too. It never stops a program |
+| `Ctrl+V`, `Shift+Insert` or `Ctrl+Shift+V` | Paste |
 | `Ctrl+Shift+A` | Select all |
 | `Ctrl+Shift+F` | Find |
+| `Ctrl+Shift+S` | Save the text to a file |
 | `Enter`, `Shift+Enter`, `Esc` | In the find bar: older match, newer match, close |
 | `Ctrl++` or `Ctrl+=` | Larger text |
 | `Ctrl+-` | Smaller text |
@@ -625,7 +657,7 @@ second page. The shortcuts cannot be changed.
 - **Connect without the mouse wandering:** click the search box, type part of the name, press `Enter`.
 - **Same command on four servers:** open them, `Ctrl+Shift+G`, `Ctrl+Shift+M`, type.
 - **Read a log while you work:** `Ctrl+Shift+E` gives you a second shell on the same server.
-- **Get a path into the terminal:** right-click a file in the file panel → *Copy Path*, then `Ctrl+Shift+V`.
+- **Get a path into the terminal:** right-click a file in the file panel → *Copy Path*, then `Ctrl+V`.
 - **Many similar servers:** set up one session, then *Duplicate* it and change the host.
 - **A website only the server can see:** a *Local* port forward, then open `localhost` in your browser.
 - **Small text on a big screen:** `Ctrl` and the mouse wheel for one terminal, *Preferences* for all.

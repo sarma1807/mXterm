@@ -2,6 +2,7 @@
 
 A small, native terminal and SSH client for Linux.
 
+<p><img src="https://github.com/sarma1807/mXterm/blob/main/docs/images/about.png" alt="The About window" width="300"></p>
 
 ## What it can do
 
