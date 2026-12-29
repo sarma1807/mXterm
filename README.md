@@ -1,11 +1,7 @@
 # mXterm
 
-A small, native terminal and SSH client for Linux. Version 1.0.0.
+A small, native terminal and SSH client for Linux.
 
-<p><img src="docs/images/about.png" alt="The About window" width="300"></p>
-
-This is the short version. The [complete user guide](docs/mXterm-app-details.md) has pictures, all details
-and help with problems.
 
 ## What it can do
 
@@ -37,7 +33,7 @@ menu, turn on *Show in App Menu* in the main menu (☰).
 
 ## Connect to a server
 
-1. Press `Ctrl+Shift+S`.
+1. Press `Ctrl+Shift+D`.
 2. Enter the host and your user name, then choose *Save*.
 3. Double-click the new entry in the list on the left.
 
@@ -69,8 +65,10 @@ To take over servers from `~/.ssh/config`, choose ☰ → *Sessions* → *Import
 | `Ctrl+Tab` | Next tab |
 | `Ctrl+Shift+E` / `Ctrl+Shift+O` | Split right / down |
 | `Ctrl+Shift+W` | Close the terminal |
-| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste |
+| `Ctrl+C` | Copy the selected text. Without a selection, stop the running program |
+| `Ctrl+V` or `Shift+Insert` | Paste |
 | `Ctrl+Shift+F` | Find |
+| `Ctrl+Shift+S` | Save the text of the terminal to a file |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Larger / smaller / normal text |
 | `Ctrl+Shift+R` | Reconnect after a lost connection |
 | `F9` | Show or hide the session list |
@@ -78,7 +76,6 @@ To take over servers from `~/.ssh/config`, choose ☰ → *Sessions* → *Import
 | `Ctrl+,` | Preferences |
 | `Ctrl+Shift+K` | List of shortcuts |
 
-All of them are in the [guide](docs/mXterm-app-details.md#shortcuts).
 
 ## Good to know
 
@@ -88,5 +85,3 @@ All of them are in the [guide](docs/mXterm-app-details.md#shortcuts).
 - Settings and sessions are in `~/.config/com.oramad.mXterm/`.
 - To update, close the app and replace its files with the new ones.
 
-More help: [If something goes wrong](docs/mXterm-app-details.md#trouble) ·
-[Your data, updates and removal](docs/mXterm-app-details.md#data)
