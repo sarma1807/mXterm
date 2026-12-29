@@ -1,6 +1,6 @@
 # mXterm test results and performance
 
-Results for **mXterm 1.0.0 (25-DEC-2026)**, measured on 26 December 2026.
+Measured on 26 December 2026.
 
 ## Contents
 
@@ -13,15 +13,16 @@ Results for **mXterm 1.0.0 (25-DEC-2026)**, measured on 26 December 2026.
 
 ## 1. Summary
 
-**All 141 tests passed.** None failed and none was skipped.
+**All 153 tests passed.** None failed and none was skipped.
 
-> The main menu and one dialog were changed after this run. The 53 and 60 tests in the first two rows were
-> repeated with them. The speed measurements and the tests of the finished archives are from before.
+> The menus, two dialogs, copying, pasting, and saving and clearing the text were changed or added after
+> this run. All tests were repeated with them on 29 December 2026. The speed measurements, and the times
+> of the tests, are from before.
 
 | Tests | Passed | Time |
 |---|---|---|
-| Single functions of the code | 53 of 53 | Under 1 second |
-| The real app, used like a person would | 60 of 60 | About 80 seconds |
+| Single functions of the code | 54 of 54 | Under 1 second |
+| The real app, used like a person would | 71 of 71 | About 80 seconds |
 | Messages on systems that cannot run the app | 19 of 19 | 13 seconds |
 | The finished archives on 9 Linux systems | 9 of 9 | 46 seconds |
 
@@ -151,10 +152,10 @@ That is 0.06 % of one core, so it hardly affects the battery of a laptop.
 
 ### The real app, used like a person would
 
-These 60 tests start the real app and use it with a real SSH server. The name in the last
+These 71 tests start the real app and use it with a real SSH server. The name in the last
 column runs a single test; see [section 6](#6-run-it-yourself).
 
-#### Tabs, windows and dialogs: 14 passed
+#### Tabs, windows and dialogs: 24 passed
 
 | What was tested | Name |
 |---|---|
@@ -164,16 +165,26 @@ column runs a single test; see [section 6](#6-run-it-yourself).
 | The window stays open without tabs, and new ones can be opened | `window_stays_without_tabs` |
 | Starting the app again shows the window that is already open | `starting_it_again_shows_the_same_window` |
 | The title names the connection | `title_names_the_connection` |
+| Selecting with the mouse copies, and `Ctrl+C` copies or stops the program | `copy_with_mouse_and_ctrl_c` |
+| `Ctrl+V` and `Shift+Insert` paste, also in several terminals at once | `paste_with_ctrl_v_and_shift_insert` |
+| Only the mouse copies by itself, not selecting all or a click in a program | `only_the_mouse_copies_by_itself` |
+| In a text field, the keys for copying and pasting belong to that field | `text_fields_keep_their_keys` |
+| All text is saved to a file, also what has scrolled away | `text_is_saved_to_a_file` |
+| Saving can be cancelled, works after a lost connection, and explains a failure | `saving_text_can_be_cancelled_or_fail` |
+| Clearing the scrollback also clears the screen, but keeps the prompt | `scrollback_is_cleared` |
+| Clearing leaves the other terminals alone | `clearing_leaves_other_terminals_alone` |
 | Text size changes with the mouse wheel | `text_size_with_the_mouse_wheel` |
 | The side panel can be made wider and narrower | `sidebar_can_be_resized` |
 | The About window appears at the start and closes by itself | `about_is_shown_at_the_start` |
+| The About window is in the middle of the screen, whatever the size of the main window | `about_is_in_the_middle_of_the_screen` |
 | Every option of the main menu works, and so do its shortcuts | `main_menu_and_its_shortcuts` |
+| `Ctrl+Shift+D` opens a new SSH session | `the_moved_shortcut_opens_a_new_session` |
 | F1 opens the About window only once | `f1_shows_about_once` |
 | Several dialogs open and close in the right order | `popups_stack_and_close` |
 | The list of keyboard shortcuts opens without warnings | `shortcuts_window_has_no_warnings` |
 | The entry in the desktop's app menu can be added and removed | `app_menu_entry` |
 
-#### Split view and multi-execution: 13 passed
+#### Split view and multi-execution: 14 passed
 
 | What was tested | Name |
 |---|---|
@@ -183,6 +194,7 @@ column runs a single test; see [section 6](#6-run-it-yourself).
 | Typed text reaches all visible terminals | `multi_execution_reaches_all_visible_terminals` |
 | The same with real key presses | `multi_execution_with_the_keyboard` |
 | Locked terminals receive nothing | `multi_execution_leaves_out_locked_views` |
+| Copying in a locked terminal does not stop programs in the others | `copy_and_paste_in_a_locked_terminal` |
 | Disconnected terminals are left out | `multi_execution_leaves_out_disconnected_terminals` |
 | Terminals are locked and unlocked with the mouse | `views_are_locked_with_the_mouse` |
 | Locks below a divider can be clicked | `the_locks_below_the_divider_can_be_clicked` |
@@ -247,13 +259,13 @@ These tests use a stand-in for Incus, so that they never touch real containers.
 |---|---|---|
 | Saved sessions and folders | 9 | Refuses values that `ssh` could misunderstand |
 | File transfers | 9 | A cancelled download keeps the existing file |
-| Interface | 12 | No key has two meanings, numbering of tabs, order in the split view |
+| Interface | 13 | No key has two meanings, numbering of tabs, order in the split view |
 | Settings | 6 | Never overwrites a file that it cannot read |
 | `ssh` commands | 5 | Every setting is passed on correctly |
 | Password file and key | 4 | A wrong key or any change to the file is noticed |
 | Password prompts, Incus list, terminal colours | 3 | Text is readable in the light and the dark theme |
 | `app.properties` | 5 | Wrong or missing values are refused |
-| **Total** | **53** | |
+| **Total** | **54** | |
 
 ### The finished archives on each Linux system
 
@@ -305,9 +317,9 @@ Set up the computer first; see [mXterm-development.md](mXterm-development.md).
 | Command | What it does | Time |
 |---|---|---|
 | `scripts/build_app.sh bench` | Measures start, memory, leaks, output and idle use | About 1 minute |
-| `scripts/build_app.sh test` | Runs the 53 tests of single functions and the 60 of the app | About 1.5 minutes |
+| `scripts/build_app.sh test` | Runs the 54 tests of single functions and the 71 of the app | About 1.5 minutes |
 | `scripts/build_app.sh check` | Formatting, code quality, vulnerabilities, licences | A few seconds |
-| `scripts/build_app.sh` | The full build with all 141 tests; replaces the files in `dist/` | 15 minutes the first time |
+| `scripts/build_app.sh` | The full build with all 153 tests; replaces the files in `dist/` | 15 minutes the first time |
 
 The times are for a computer like the one above. When the code has to be compiled first, it takes a
 few minutes longer.

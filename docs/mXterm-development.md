@@ -260,8 +260,7 @@ This is the short version. [mXterm-build-app.md](mXterm-build-app.md) explains t
 its files in detail.
 
 1. Set `APP_VERSION` and `APP_VERSION_DATE` in `app.properties`. Never change `APP_ID`: the
-   users' settings and passwords are stored under it. Write the same version into
-   `docs/mXterm-README.txt`, or the build stops at once.
+   users' settings and passwords are stored under it.
 2. Run the full build:
 
    ```bash

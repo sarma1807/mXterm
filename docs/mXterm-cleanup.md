@@ -76,22 +76,23 @@ You need:
 scripts/cleanup_unwanted.sh --dry-run
 ```
 
-The output looks like this. Some lines are left out here, marked with `...`:
+The output looks like this, with the real versions and date. Some lines are left out here, marked with
+`...`:
 
 ```text
 This would be deleted:
      4.0G  target  (compiled files, and pictures from the tests)
-     1.0M  dist/mxterm-0.9.0-arch-x86_64.tar.gz  (not from the current version, 1.0.0)
+     1.0M  dist/mxterm-OLD_VERSION-arch-x86_64.tar.gz  (not from the current version, VERSION)
      4.0K  src/main.rs~  (backup file)
   Container images made by the full build; they share parts, so the sum is smaller:
   1.45 GB  localhost/mxterm-distro-debian13
   2.05 GB  localhost/mxterm-builder
   ...
 
-Kept in dist/, mXterm 1.0.0 (25-DEC-2026):
+Kept in dist/, mXterm VERSION (DATE):
      2.1M  dist/mxterm
-     972K  dist/mxterm-1.0.0-rocky10-x86_64.tar.gz
-     4.0K  dist/mxterm-1.0.0-rocky10-x86_64.tar.gz.sha256
+     972K  dist/mxterm-VERSION-rocky10-x86_64.tar.gz
+     4.0K  dist/mxterm-VERSION-rocky10-x86_64.tar.gz.sha256
   ...
 
 Kept, as other programs may use them: downloaded container images. To delete them too:

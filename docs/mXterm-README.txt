@@ -1,10 +1,7 @@
 mXterm
 ======
 
-A small, native terminal and SSH client for Linux. Version 1.0.0.
-
-This is the short version. The complete user guide, mXterm-app-details.md, has
-pictures, all details and help with problems.
+A small, native terminal and SSH client for Linux.
 
 
 What it can do
@@ -46,7 +43,7 @@ button with three lines, or F10).
 Connect to a server
 -------------------
 
-1. Press Ctrl+Shift+S.
+1. Press Ctrl+Shift+D.
 2. Enter the host and your user name, then choose "Save".
 3. Double-click the new entry in the list on the left.
 
@@ -86,9 +83,11 @@ Most useful shortcuts
   Ctrl+Shift+E    Split right
   Ctrl+Shift+O    Split down
   Ctrl+Shift+W    Close the terminal
-  Ctrl+Shift+C    Copy
-  Ctrl+Shift+V    Paste
+  Ctrl+C          Copy the selected text. Without a selection, it stops
+                  the running program
+  Ctrl+V          Paste. Shift+Insert does the same
   Ctrl+Shift+F    Find
+  Ctrl+Shift+S    Save the text of the terminal to a file
   Ctrl and +      Larger text
   Ctrl and -      Smaller text
   Ctrl+0          Normal text size
@@ -97,8 +96,6 @@ Most useful shortcuts
   F10             Main menu, with nearly every option and its shortcut
   Ctrl and ,      Preferences
   Ctrl+Shift+K    List of shortcuts
-
-All of them are in mXterm-app-details.md, under "All keyboard shortcuts".
 
 
 Good to know
@@ -112,5 +109,3 @@ Good to know
 - Settings and sessions are in ~/.config/com.oramad.mXterm/.
 - To update, close the app and replace its files with the new ones.
 
-More help is in mXterm-app-details.md, under "If something goes wrong" and
-"Your data, updates and removal".

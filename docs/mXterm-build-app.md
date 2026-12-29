@@ -133,8 +133,8 @@ It ends with the files it made:
 
 ```text
 Final program: /home/you/mXterm/dist/mxterm
-Archive:       /home/you/mXterm/dist/mxterm-1.0.0-x86_64.tar.gz
-Checksum:      /home/you/mXterm/dist/mxterm-1.0.0-x86_64.tar.gz.sha256
+Archive:       /home/you/mXterm/dist/mxterm-VERSION-x86_64.tar.gz
+Checksum:      /home/you/mXterm/dist/mxterm-VERSION-x86_64.tar.gz.sha256
 To start it:   dist/mxterm
 Nothing was tested. For files to publish, run scripts/build_app.sh
 ```
@@ -142,25 +142,25 @@ Nothing was tested. For files to publish, run scripts/build_app.sh
 ## 5. Where the finished files are
 
 Everything is in the folder **`dist/`** of the project. The names begin with the name and version from
-`app.properties`, here `mxterm` and `1.0.0`.
+`app.properties`. Below, `VERSION` stands for the version.
 
 ### After a full build
 
 ```text
 dist/
 ├── mxterm                                      the app for this computer
-├── mxterm-1.0.0-rocky10-x86_64.tar.gz          an archive for each system ...
-├── mxterm-1.0.0-rocky10-x86_64.tar.gz.sha256   ... and its checksum
-├── mxterm-1.0.0-fedora-x86_64.tar.gz
-├── mxterm-1.0.0-fedora-x86_64.tar.gz.sha256
-├── mxterm-1.0.0-debian13-x86_64.tar.gz
-├── mxterm-1.0.0-debian13-x86_64.tar.gz.sha256
-├── mxterm-1.0.0-ubuntu-x86_64.tar.gz
-├── mxterm-1.0.0-ubuntu-x86_64.tar.gz.sha256
-├── mxterm-1.0.0-arch-x86_64.tar.gz
-├── mxterm-1.0.0-arch-x86_64.tar.gz.sha256
-├── mxterm-1.0.0-opensuse-x86_64.tar.gz
-├── mxterm-1.0.0-opensuse-x86_64.tar.gz.sha256
+├── mxterm-VERSION-rocky10-x86_64.tar.gz        an archive for each system ...
+├── mxterm-VERSION-rocky10-x86_64.tar.gz.sha256 ... and its checksum
+├── mxterm-VERSION-fedora-x86_64.tar.gz
+├── mxterm-VERSION-fedora-x86_64.tar.gz.sha256
+├── mxterm-VERSION-debian13-x86_64.tar.gz
+├── mxterm-VERSION-debian13-x86_64.tar.gz.sha256
+├── mxterm-VERSION-ubuntu-x86_64.tar.gz
+├── mxterm-VERSION-ubuntu-x86_64.tar.gz.sha256
+├── mxterm-VERSION-arch-x86_64.tar.gz
+├── mxterm-VERSION-arch-x86_64.tar.gz.sha256
+├── mxterm-VERSION-opensuse-x86_64.tar.gz
+├── mxterm-VERSION-opensuse-x86_64.tar.gz.sha256
 └── README.txt                                  instructions for users
 ```
 
@@ -200,8 +200,8 @@ So `mxterm` in an archive is the start script, while `dist/mxterm` is the app it
 ```text
 dist/
 ├── mxterm                               the app
-├── mxterm-1.0.0-x86_64.tar.gz           the app, README.txt and licences, without the start script
-└── mxterm-1.0.0-x86_64.tar.gz.sha256    its checksum
+├── mxterm-VERSION-x86_64.tar.gz         the app, README.txt and licences, without the start script
+└── mxterm-VERSION-x86_64.tar.gz.sha256  its checksum
 ```
 
 `README.txt` is a copy of `docs/mXterm-README.txt`. This archive has no system in its name. That is how you recognise one that is not meant for
@@ -228,7 +228,7 @@ Show name, version and release date:
 
 ```console
 $ dist/mxterm --version
-mXterm 1.0.0 (25-DEC-2026)
+mXterm VERSION (DATE)
 ```
 
 Check that the archives match their checksums:
@@ -241,7 +241,7 @@ Try an archive the way a user does:
 
 ```bash
 mkdir /tmp/try-mxterm
-tar xzf dist/mxterm-1.0.0-rocky10-x86_64.tar.gz -C /tmp/try-mxterm
+tar xzf dist/mxterm-*-rocky10-x86_64.tar.gz -C /tmp/try-mxterm
 /tmp/try-mxterm/mxterm
 ```
 
